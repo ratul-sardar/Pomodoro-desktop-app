@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Pomodoro
+Exec=pomodoro
+Icon=com.ratulsardar.pomodoro
+Categories=Utility;Office;
+Comment=A focused Pomodoro timer for the desktop
+Terminal=false
+Keywords=pomodoro;timer;focus;productivity;
+Version=1.0
+GenericName=Pomodoro Timer
+StartupNotify=false
+StartupWMClass=com.ratulsardar.pomodoro

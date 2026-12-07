@@ -1,0 +1,17 @@
+{
+	"fixed": {
+		"file_version": "1.0.0",
+		"product_version": "1.0.0"
+	},
+	"info": {
+		"0409": {
+			"FileVersion": "1.0.0",
+			"ProductVersion": "1.0.0",
+			"CompanyName": "Ratul Sardar",
+			"FileDescription": "A focused Pomodoro timer for the desktop",
+			"LegalCopyright": "(c) 2026, Ratul Sardar",
+			"ProductName": "Pomodoro",
+			"Comments": "Focus, one session at a time."
+		}
+	}
+}

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="tomato" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ff7a66"/>
+      <stop offset="1" stop-color="#de4832"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="#12141b"/>
+  <circle cx="32" cy="36" r="18" fill="url(#tomato)"/>
+  <path d="M32 21c-2.6-4.2-1.2-7.6 2.6-9.2-.4 3.5-1.3 6.3-2.6 9.2Z" fill="#7ac56f"/>
+  <path d="M33 20.6c3.3-2.6 6.6-2.8 9.4-.8-2.8 2.2-5.8 3-9.4 3.2Z" fill="#7ac56f"/>
+  <path d="M31.4 20.6c-3.1-2.2-6.1-2.3-8.8-.4 2.6 2 5.5 2.6 8.8 2.8Z" fill="#6fb765"/>
+  <ellipse cx="25" cy="31" rx="3.4" ry="2.4" fill="#fff" opacity=".35" transform="rotate(-28 25 31)"/>
+</svg>
