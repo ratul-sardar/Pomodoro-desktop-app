@@ -43,8 +43,9 @@ func main() {
 			Handler: application.AssetFileServerFS(assets),
 		},
 		Linux: application.LinuxOptions{
-			ApplicationID: "com.ratulsardar.pomodoro",
+			ApplicationID: singleInstanceID,
 		},
+		SingleInstance: singleInstanceOptions(),
 		Mac: application.MacOptions{
 			ApplicationShouldTerminateAfterLastWindowClosed: true,
 		},

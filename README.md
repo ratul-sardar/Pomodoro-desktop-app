@@ -14,6 +14,7 @@ Warm, keyboard-friendly, and entirely local: no account, no sync, no telemetry.
 - **Native notifications** and a soft completion chime for phase changes.
 - **Dark and light themes** with a persisted preference.
 - **Keyboard shortcuts** for the controls you use most.
+- **Single instance** — launching Pomodoro again brings the running timer to the front.
 - **Local persistence** — settings and session history are stored as JSON on your machine.
 - **Desktop integration** — generated `.desktop` entry and application icon for Linux
   packages.
@@ -77,21 +78,45 @@ cd ..
 go build -tags production -o bin/pomodoro .
 ```
 
-## Package
+## Package and install
+
+Build a Fedora RPM:
 
 ```sh
-wails3 task package
+wails3 task linux:create:rpm
 ```
 
-This produces Linux packages in `bin/` (`.deb`, `.rpm`, AppImage, and an Arch package)
-using the metadata in `build/linux/nfpm/nfpm.yaml`. Packaging tools such as `nfpm` and
-`linuxdeploy` are fetched by the Wails tasks as needed.
+This produces `bin/pomodoro.rpm`. Install it system-wide with:
+
+```sh
+sudo dnf install ./bin/pomodoro.rpm
+```
 
 The package installs:
 
-- `pomodoro` into `/usr/local/bin`
+- `pomodoro` into `/usr/bin`
 - `com.ratulsardar.pomodoro.desktop` into `/usr/share/applications`
-- the tomato icon into the hicolor icon theme
+- the tomato icon at several hicolor sizes
+
+After installation, Pomodoro appears in the application launcher and can be pinned to
+the taskbar. `pomodoro` also works from any terminal. Settings and history remain
+per-user under `~/.config/Pomodoro`.
+
+To upgrade after rebuilding:
+
+```sh
+sudo dnf upgrade ./bin/pomodoro.rpm
+```
+
+To uninstall:
+
+```sh
+sudo dnf remove pomodoro
+```
+
+`wails3 task package` can also build `.deb`, AppImage, and Arch packages in `bin/`.
+The Wails tasks use the bundled `nfpm` packager; `linuxdeploy` is downloaded only for
+the AppImage step.
 
 ## Using Pomodoro
 
@@ -136,6 +161,7 @@ config directory resets settings and history; the theme falls back to dark.
 | `main.go` | Wails application wiring, window options, embedded frontend |
 | `timerservice.go` | Wails service: timer loop, snapshots, stats, persistence |
 | `notifier.go` | Tolerant wrapper around native notifications |
+| `singleinstance*.go` | Single-instance launch handling and window focus |
 | `internal/timer/` | Dependency-free Pomodoro state machine and settings validation |
 | `internal/storage/` | Atomic JSON persistence for settings and history |
 | `frontend/` | Vanilla HTML/CSS/JavaScript UI (Vite) |

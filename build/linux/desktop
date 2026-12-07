@@ -7,7 +7,7 @@ Comment=A focused Pomodoro timer for the desktop
 Exec=pomodoro %u
 Terminal=false
 Icon=com.ratulsardar.pomodoro
-Categories=Utility;Office;
+Categories=Utility;
 Keywords=pomodoro;timer;focus;productivity;
 StartupWMClass=com.ratulsardar.pomodoro
 

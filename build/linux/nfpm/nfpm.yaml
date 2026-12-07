@@ -7,9 +7,9 @@ name: "pomodoro"
 arch: ${GOARCH}
 platform: "linux"
 version: "1.0.0"
-section: "default"
+section: "utils"
 priority: "extra"
-maintainer: ${GIT_COMMITTER_NAME} <${GIT_COMMITTER_EMAIL}>
+maintainer: "Ratul Sardar <ratulsardar4747@gmail.com>"
 description: "A focused Pomodoro timer for the desktop"
 vendor: "Ratul Sardar"
 homepage: "https://github.com/ratul-sardar/Pomodoro-desktop-app"
@@ -18,11 +18,21 @@ release: "1"
 
 contents:
   - src: "./bin/pomodoro"
-    dst: "/usr/local/bin/pomodoro"
+    dst: "/usr/bin/pomodoro"
   - src: "./build/appicon.png"
     dst: "/usr/share/icons/hicolor/1024x1024/apps/com.ratulsardar.pomodoro.png"
+  - src: "./build/linux/icons/512x512/com.ratulsardar.pomodoro.png"
+    dst: "/usr/share/icons/hicolor/512x512/apps/com.ratulsardar.pomodoro.png"
+  - src: "./build/linux/icons/256x256/com.ratulsardar.pomodoro.png"
+    dst: "/usr/share/icons/hicolor/256x256/apps/com.ratulsardar.pomodoro.png"
+  - src: "./build/linux/icons/128x128/com.ratulsardar.pomodoro.png"
+    dst: "/usr/share/icons/hicolor/128x128/apps/com.ratulsardar.pomodoro.png"
+  - src: "./build/linux/icons/48x48/com.ratulsardar.pomodoro.png"
+    dst: "/usr/share/icons/hicolor/48x48/apps/com.ratulsardar.pomodoro.png"
   - src: "./build/linux/com.ratulsardar.pomodoro.desktop"
     dst: "/usr/share/applications/com.ratulsardar.pomodoro.desktop"
+  - src: "./LICENSE"
+    dst: "/usr/share/licenses/pomodoro/LICENSE"
 
 # Default dependencies for the GTK4 + WebKitGTK 6.0 stack (Ubuntu 24.04+ / Debian 13+)
 depends:
@@ -46,9 +56,7 @@ overrides:
 # scripts section to ensure desktop database is updated after install
 scripts:
   postinstall: "./build/linux/nfpm/scripts/postinstall.sh"
-  # You can also add preremove, postremove if needed
-  # preremove: "./build/linux/nfpm/scripts/preremove.sh"
-  # postremove: "./build/linux/nfpm/scripts/postremove.sh"
+  postremove: "./build/linux/nfpm/scripts/postremove.sh"
 
 # If you build your app with -tags gtk3 (legacy WebKit2GTK 4.1 stack — supported through v3.0.x, removed in v3.1),
 # replace the depends/overrides above with these:
