@@ -56,7 +56,7 @@ workaround.
 | `internal/storage/` | Atomic JSON persistence |
 | `frontend/index.html` | Markup and settings drawer |
 | `frontend/src/main.js` | UI events, shortcuts, sound, theme |
-| `frontend/public/style.css` | Dark/light theme and layout |
+| `frontend/src/style.css` | Dark/light theme and layout |
 | `frontend/bindings/` | Generated Wails bindings — do not edit by hand |
 
 The frontend never owns the countdown. Go is authoritative; JS renders snapshots and

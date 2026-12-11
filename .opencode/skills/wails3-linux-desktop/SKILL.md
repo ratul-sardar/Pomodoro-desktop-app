@@ -69,7 +69,7 @@ sudo dnf install -y gcc pkg-config gtk4-devel webkitgtk6.0-devel
 | `internal/storage/` | Atomic JSON persistence for settings and history |
 | `frontend/index.html` | App markup, settings drawer, dial, stats |
 | `frontend/src/main.js` | UI logic, events, shortcuts, sound, theme |
-| `frontend/public/style.css` | Theme and layout |
+| `frontend/src/style.css` | Theme and layout |
 | `frontend/bindings/` | Generated Wails bindings; never edit by hand |
 | `build/` | Build config, icons, platform Taskfiles, nfpm metadata |
 | `build/linux/Taskfile.yml` | Linux build, desktop-file generation, packaging tasks |
