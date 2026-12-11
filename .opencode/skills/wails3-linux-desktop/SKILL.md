@@ -20,7 +20,7 @@ Run from the repository root:
 export PATH="$HOME/go/bin:$PATH"
 
 wails3 build
-go test ./internal/...
+go test ./...
 go vet ./...
 ./bin/pomodoro
 ```
@@ -92,8 +92,12 @@ sudo dnf install -y gcc pkg-config gtk4-devel webkitgtk6.0-devel
 - Settings validation ranges: focus 1–180 minutes, short break 1–60, long break 1–180,
   long-break interval 1–12. Theme must be `dark` or `light`.
 - Persistence lives in `~/.config/Pomodoro/{settings,history}.json` with atomic writes.
-  Missing or corrupt files fall back to defaults and log the error; they do not abort
-  startup.
+  Mirrors and dated history snapshots live in `~/.local/state/Pomodoro/backups`
+  (`XDG_STATE_HOME` aware); a missing or corrupt primary is restored from the newest
+  valid backup. `POMODORO_CONFIG_DIR` and `POMODORO_BACKUP_DIR` isolate tests. Missing
+  or corrupt files fall back to defaults and log the error; they do not abort startup.
+- Never delete real user data during verification. Launch manual test runs with an
+  isolated `POMODORO_CONFIG_DIR`/`POMODORO_BACKUP_DIR` pair (see section 8).
 - `notifierHub` must tolerate a missing D-Bus notification service. Never make
   notification startup fatal.
 - Scope is intentionally: **no tray, no close-to-tray, no always-on-top**. The
@@ -252,14 +256,24 @@ spectacle -b -n -a -o /tmp/opencode/pomodoro.png
 Then inspect the image with the Read tool. Avoid X11-only automation; this is a
 Wayland session. Clean up screenshot hooks from `frontend/src/main.js` before shipping.
 
-### 8. Runtime data and local desktop tests must be cleaned up
+### 8. Runtime data: isolate tests, never delete user data
 
-The app writes to `~/.config/Pomodoro`. Remove that directory after manual tests so
-the next launch starts fresh:
+The app writes `~/.config/Pomodoro/{settings,history}.json` and keeps backups in
+`~/.local/state/Pomodoro/backups`. **Never delete either directory** — it belongs to
+the user, and backups are intentionally stored outside the config directory so a
+config wipe cannot erase history.
+
+Every manual run must use an isolated test root:
 
 ```sh
-rm -rf ~/.config/Pomodoro
+TEST_ROOT="$(mktemp -d)"
+POMODORO_CONFIG_DIR="$TEST_ROOT/config" \
+POMODORO_BACKUP_DIR="$TEST_ROOT/backups" \
+./bin/pomodoro
 ```
+
+Clean up only `$TEST_ROOT`. To test backup recovery, delete files inside that temp
+root and relaunch; history/settings should restore from `$TEST_ROOT/backups`.
 
 For icon/desktop tests without `sudo`, install a temporary entry under
 `~/.local/share/applications` and icons under
@@ -276,17 +290,17 @@ Remove the temporary files and icon cache afterward. Full procedure in
 
 Before reporting completion:
 
-- [ ] `gofmt` is clean (`gofmt -l main.go notifier.go timerservice.go singleinstance*.go internal/`)
+- [ ] `gofmt` is clean (`gofmt -l *.go internal/`)
 - [ ] `wails3 generate bindings -clean=true` was run if the exported API changed
 - [ ] `wails3 build` succeeds and `bin/pomodoro` is fresh (also creates `frontend/dist`)
-- [ ] `go test ./internal/...` passes
+- [ ] `go test ./...` passes
 - [ ] `go vet ./...` passes
 - [ ] `wails3 task linux:create:rpm` succeeds if packaging changed
 - [ ] `desktop-file-validate build/linux/com.ratulsardar.pomodoro.desktop` passes
 - [ ] `rpm -qpl bin/pomodoro.rpm` lists exactly the intended 8 files
 - [ ] the packaged binary hash matches `bin/pomodoro`
 - [ ] the app launches, and a screenshot was checked if the UI changed
-- [ ] runtime config and temporary desktop/icon test files were removed
+- [ ] only the isolated temp test root and temporary desktop/icon test files were removed; real user data was never touched
 
 ## References
 

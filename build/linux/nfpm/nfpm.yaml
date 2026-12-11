@@ -6,7 +6,7 @@
 name: "pomodoro"
 arch: ${GOARCH}
 platform: "linux"
-version: "1.0.0"
+version: "1.0.2"
 section: "utils"
 priority: "extra"
 maintainer: "Ratul Sardar <ratulsardar4747@gmail.com>"

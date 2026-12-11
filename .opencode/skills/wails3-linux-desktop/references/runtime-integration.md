@@ -172,16 +172,22 @@ The app writes:
 ```text
 ~/.config/Pomodoro/settings.json
 ~/.config/Pomodoro/history.json
+~/.local/state/Pomodoro/backups/   (mirrors + dated history snapshots)
 ```
 
-Remove the directory after manual tests so the next launch is fresh:
+Never delete or rewrite these directories — they contain real user data, and the
+backups exist so a config wipe cannot erase history. Run manual tests with isolated
+directories instead:
 
 ```sh
-rm -rf ~/.config/Pomodoro
+TEST_ROOT="$(mktemp -d)"
+POMODORO_CONFIG_DIR="$TEST_ROOT/config" \
+POMODORO_BACKUP_DIR="$TEST_ROOT/backups" \
+./bin/pomodoro
 ```
 
-Also remove any temporary user-local desktop/icons and XDG runtime leftovers created
-during icon testing. The application ID also creates
+Remove only `$TEST_ROOT` when done. Also remove any temporary user-local desktop/icons
+and XDG runtime leftovers created during icon testing. The application ID also creates
 `~/.local/share/com.ratulsardar.pomodoro` or cache entries on some setups; clean those
 only if they were created by a test run.
 

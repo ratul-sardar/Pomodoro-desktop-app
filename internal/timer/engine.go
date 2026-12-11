@@ -226,6 +226,13 @@ func (e *Engine) Reset() {
 	e.remaining = e.total
 }
 
+// ResetSession clears round progress and returns to an idle focus session.
+// Focus history is untouched; this only restarts the Pomodoro round.
+func (e *Engine) ResetSession() {
+	e.cycle = 0
+	_ = e.SetMode(ModeFocus)
+}
+
 // SetMode switches phase and resets the countdown. A long-break cycle is only
 // cleared when a long break is actually completed or skipped.
 func (e *Engine) SetMode(mode Mode) error {

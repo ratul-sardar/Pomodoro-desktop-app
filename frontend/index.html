@@ -85,7 +85,16 @@
                     <span class="phase-pill" id="phase-label">Focus session</span>
                     <div class="time-display" id="time-display" aria-live="off">25:00</div>
                     <span class="session-caption" id="session-caption">Session 1 of 4</span>
-                    <div class="cycle-dots" id="cycle-dots" aria-label="Focus sessions in this round"></div>
+                    <div class="round-row">
+                        <div class="cycle-dots" id="cycle-dots" aria-label="Focus sessions in this round"></div>
+                        <button type="button" class="round-reset" id="session-reset" aria-label="Start a new Pomodoro round" title="New round (Shift+R)">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M3.5 11.5a8.5 8.5 0 1 1 2.6 6.3"/>
+                                <path d="M3.5 5.5v6h6"/>
+                            </svg>
+                            <span>New round</span>
+                        </button>
+                    </div>
                 </div>
             </div>
 
@@ -118,6 +127,8 @@
                 <kbd>Space</kbd> start / pause
                 <span aria-hidden="true">·</span>
                 <kbd>R</kbd> reset
+                <span aria-hidden="true">·</span>
+                <kbd>Shift</kbd>+<kbd>R</kbd> new round
                 <span aria-hidden="true">·</span>
                 <kbd>N</kbd> skip
             </p>
@@ -296,6 +307,13 @@
                 <p>Settings and session history live on this machine.</p>
             </div>
             <code class="storage-path" id="settings-data-path">—</code>
+            <div class="storage-reset-row">
+                <div class="storage-reset-copy">
+                    <strong>Reset history</strong>
+                    <small>Clears all session history, stats, and backups. Settings are kept. This cannot be undone.</small>
+                </div>
+                <button type="button" class="text-button danger" id="settings-clear-history">Reset history</button>
+            </div>
         </section>
     </div>
 

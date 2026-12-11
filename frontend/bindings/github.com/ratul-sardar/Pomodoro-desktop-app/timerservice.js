@@ -78,6 +78,26 @@ export function Reset() {
 }
 
 /**
+ * ResetHistory clears focus history and its backups. Settings are untouched.
+ * @returns {$CancellablePromise<$models.Snapshot>}
+ */
+export function ResetHistory() {
+    return $Call.ByID(1786312905).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType1($result);
+    }));
+}
+
+/**
+ * ResetSession clears round progress and returns to an idle focus session.
+ * @returns {$CancellablePromise<$models.Snapshot>}
+ */
+export function ResetSession() {
+    return $Call.ByID(4001110081).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType1($result);
+    }));
+}
+
+/**
  * SetMode switches to focus, short-break, or long-break.
  * @param {string} mode
  * @returns {$CancellablePromise<$models.Snapshot>}

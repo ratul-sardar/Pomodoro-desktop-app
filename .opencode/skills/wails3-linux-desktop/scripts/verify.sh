@@ -26,7 +26,7 @@ if ! command -v gofmt >/dev/null 2>&1; then
 fi
 
 echo "==> gofmt"
-unformatted="$(gofmt -l main.go notifier.go timerservice.go singleinstance*.go internal/)"
+unformatted="$(gofmt -l *.go internal/)"
 if [[ -n "$unformatted" ]]; then
     echo "error: these files need gofmt:" >&2
     echo "$unformatted" >&2
@@ -36,8 +36,8 @@ fi
 echo "==> wails3 build (also creates frontend/dist for go:embed)"
 wails3 build
 
-echo "==> go test ./internal/..."
-go test ./internal/...
+echo "==> go test ./..."
+go test ./...
 
 echo "==> go vet ./..."
 go vet ./...

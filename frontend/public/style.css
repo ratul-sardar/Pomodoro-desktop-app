@@ -23,6 +23,8 @@
     --shadow: 0 30px 90px rgba(0, 0, 0, 0.46);
     --shadow-soft: 0 12px 34px rgba(0, 0, 0, 0.26);
     --leaf: #7ac56f;
+    --danger: #ff6f5e;
+    --danger-strong: #ff9d91;
 
     --focus: #ff6b57;
     --focus-deep: #de4832;
@@ -61,6 +63,8 @@
     --shadow: 0 30px 80px rgba(92, 67, 38, 0.13);
     --shadow-soft: 0 12px 30px rgba(92, 67, 38, 0.09);
     --leaf: #529b49;
+    --danger: #c93a2c;
+    --danger-strong: #9e2a20;
 
     --focus: #e14b37;
     --focus-deep: #b83624;
@@ -522,13 +526,51 @@ p {
     letter-spacing: 0.02em;
 }
 
+.round-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 24px;
+}
+
 .cycle-dots {
     display: flex;
     align-items: center;
     justify-content: center;
     gap: 6px;
     min-height: 10px;
-    margin-top: 2px;
+}
+
+.round-reset {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 7px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--muted);
+    font: inherit;
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    cursor: pointer;
+    transition: color 0.18s ease, background 0.18s ease;
+}
+
+.round-reset:hover {
+    color: var(--text);
+    background: var(--surface-2);
+}
+
+.round-reset:active {
+    transform: scale(0.97);
+}
+
+.round-reset svg {
+    width: 11px;
+    height: 11px;
 }
 
 .cycle-dot {
@@ -1322,6 +1364,57 @@ kbd {
     font-size: 10.5px;
     line-height: 1.5;
     word-break: break-all;
+}
+
+.storage-reset-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-top: 14px;
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--surface-2);
+}
+
+.storage-reset-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.storage-reset-copy strong {
+    font-size: 12px;
+    font-weight: 650;
+    color: var(--text);
+}
+
+.storage-reset-copy small {
+    font-size: 11px;
+    line-height: 1.45;
+    color: var(--muted);
+}
+
+.text-button.danger {
+    flex: none;
+    color: var(--danger);
+}
+
+.text-button.danger:hover {
+    color: var(--danger-strong);
+}
+
+.text-button.danger.is-armed {
+    padding: 8px 12px;
+    border-radius: 9px;
+    background: var(--danger);
+    color: #fff;
+}
+
+.text-button.danger.is-armed:hover {
+    background: var(--danger-strong);
+    color: #fff;
 }
 
 .drawer-footer {

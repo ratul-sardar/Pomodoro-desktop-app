@@ -147,12 +147,19 @@ Everything stays on your machine. On Linux:
 
 - `~/.config/Pomodoro/settings.json` — timer preferences
 - `~/.config/Pomodoro/history.json` — completed focus sessions
+- `~/.local/state/Pomodoro/backups/` — automatic mirrors and 30 days of daily history
+  snapshots
 
-On macOS and Windows these live in the platform's standard user config directory
-(`~/Library/Application Support/Pomodoro` and `%AppData%\Pomodoro`).
+On macOS and Windows the config files live in the platform's standard user config
+directory (`~/Library/Application Support/Pomodoro` and `%AppData%\Pomodoro`).
 
-The theme preference is kept in WebKit's local storage for instant startup. Deleting the
-config directory resets settings and history; the theme falls back to dark.
+If a config file is missing or corrupt, the app restores it from the newest valid
+backup instead of losing data. Backups are local-only and are never uploaded.
+
+The theme preference is kept in WebKit's local storage for instant startup. Use
+**Reset history** in the Settings drawer to intentionally clear session history and its
+backups (settings and the theme are kept); clearing history also falls back to dark if
+the local theme copy is gone.
 
 ## Project layout
 

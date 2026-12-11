@@ -23,9 +23,9 @@ wails3 build
 wails3 dev
 
 # tests and static checks
-go test ./internal/...
+go test ./...
 go vet ./...
-gofmt -l main.go notifier.go timerservice.go singleinstance*.go internal/
+gofmt -l *.go internal/
 
 # regenerate bindings after changing exported service methods/models/events
 wails3 generate bindings -clean=true
@@ -73,7 +73,11 @@ calls service methods. The timer is deadline-based and uses `secondsCeil` for di
 - **Validation:** focus 1–180 min, short break 1–60, long break 1–180, long-break
   interval 1–12, theme `dark` or `light`.
 - **Persistence:** `~/.config/Pomodoro/settings.json` and `history.json`, written
-  atomically. Missing/corrupt files fall back to defaults and log; never abort startup.
+  atomically. Mirrors and dated history snapshots live in
+  `~/.local/state/Pomodoro/backups`; a missing or corrupt primary is restored from the
+  newest valid backup. `POMODORO_CONFIG_DIR` and `POMODORO_BACKUP_DIR` override both
+  locations for tests. Missing/corrupt files fall back to defaults and log; never abort
+  startup.
 - **Notifications:** failures are non-fatal. `notifierHub` must log and continue.
 - **Theme:** backend setting plus `localStorage["pomodoro.theme"]`; both must stay
   consistent.
@@ -117,20 +121,32 @@ A mismatch causes a generic window icon or duplicate app instances.
   `spectacle -b -n -a -o /tmp/opencode/pomodoro.png` and inspect the image.
 - **Benign logs:** WebKit's signal-10 override and npm's `minimum-release-age`
   warning are expected.
-- **Cleanup:** remove `~/.config/Pomodoro` after manual tests. Remove temporary
-  user-local desktop entries/icons and run `kbuildsycoca6 --noincremental`.
+- **User data is sacred:** never delete or rewrite `~/.config/Pomodoro` or
+  `~/.local/state/Pomodoro` during verification. Run every manual test with isolated
+  directories:
+
+  ```sh
+  TEST_ROOT="$(mktemp -d)"
+  POMODORO_CONFIG_DIR="$TEST_ROOT/config" \
+  POMODORO_BACKUP_DIR="$TEST_ROOT/backups" \
+  ./bin/pomodoro
+  ```
+
+  Removing the temporary `$TEST_ROOT` is the only cleanup needed. Remove temporary
+  user-local desktop entries/icons and run `kbuildsycoca6 --noincremental` when those
+  were part of the test.
 
 ## Verification before reporting done
 
 1. `gofmt` clean.
 2. Bindings regenerated if the exported API changed.
 3. `wails3 build` succeeds (also creates `frontend/dist`).
-4. `go test ./internal/...` passes.
+4. `go test ./...` passes.
 5. `go vet ./...` passes.
 6. If packaging changed: `wails3 task linux:create:rpm`, validate the desktop file,
    check the RPM file list, and confirm the packaged binary matches `bin/pomodoro`.
 7. Launch the app and inspect a screenshot if the UI changed.
-8. Remove runtime test data and temporary desktop/icon files.
+8. Remove only the isolated temporary test root and temporary desktop/icon files.
 
 ## System install
 

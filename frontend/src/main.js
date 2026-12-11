@@ -72,6 +72,7 @@ const els = {
     startIcon: $("start-icon"),
     startLabel: $("start-label"),
     resetButton: $("reset-button"),
+    resetRoundButton: $("session-reset"),
     skipButton: $("skip-button"),
     todaySessions: $("today-sessions"),
     todayLabel: $("today-label"),
@@ -88,6 +89,7 @@ const els = {
     settingsClose: $("settings-close"),
     settingsSave: $("settings-save"),
     settingsReset: $("settings-reset"),
+    settingsClearHistory: $("settings-clear-history"),
     settingsDataPath: $("settings-data-path"),
     focusMinutes: $("focus-minutes"),
     shortBreakMinutes: $("short-break-minutes"),
@@ -117,7 +119,6 @@ let snapshot = null;
 let stats = null;
 let drawerOpen = false;
 let settingsDirty = false;
-let audioContext = null;
 let lastQuoteKey = "";
 let lastTheme = "";
 let themePreference = null;
@@ -130,9 +131,6 @@ function boot() {
     bindUI();
     registerEvents();
     loadInitialState();
-
-    document.addEventListener("pointerdown", unlockAudio, { once: true });
-    document.addEventListener("keydown", unlockAudio, { once: true });
 }
 
 function registerEvents() {
@@ -356,12 +354,17 @@ function updateDataPath(directory) {
 
 async function toggleTimer() {
     if (!snapshot) return;
-    unlockAudio();
     await runAction(snapshot.state === "running" ? TimerService.Pause : TimerService.Start);
 }
 
 async function resetTimer() {
     await runAction(TimerService.Reset);
+}
+
+async function resetSession() {
+    if (await runAction(TimerService.ResetSession)) {
+        showToast("New round", "Back to session 1 with a fresh focus timer.", "info");
+    }
 }
 
 async function skipTimer() {
@@ -377,8 +380,10 @@ async function runAction(action, ...args) {
     try {
         const next = await action(...args);
         applySnapshot(next);
+        return true;
     } catch (error) {
         showToast("Timer error", formatError(error), "error");
+        return false;
     }
 }
 
@@ -406,10 +411,6 @@ function handleCompletion(event) {
 
     showToast(title, body, tone);
     pulseDial();
-
-    if (snapshot && snapshot.settings && snapshot.settings.soundEnabled) {
-        playChime(event.completedFocus);
-    }
 }
 
 function pulseDial() {
@@ -452,6 +453,45 @@ function markSettingsDirty() {
     settingsDirty = true;
 }
 
+let resetHistoryArmed = false;
+let resetHistoryTimer = 0;
+
+function disarmResetHistory() {
+    resetHistoryArmed = false;
+    window.clearTimeout(resetHistoryTimer);
+    els.settingsClearHistory.textContent = "Reset history";
+    els.settingsClearHistory.classList.remove("is-armed");
+}
+
+function requestResetHistory() {
+    if (!resetHistoryArmed) {
+        resetHistoryArmed = true;
+        els.settingsClearHistory.textContent = "Confirm reset";
+        els.settingsClearHistory.classList.add("is-armed");
+        resetHistoryTimer = window.setTimeout(disarmResetHistory, 6000);
+        showToast(
+            "Reset all history?",
+            "Click again to erase every session, stat, and backup. This cannot be undone.",
+            "error",
+        );
+        return;
+    }
+
+    disarmResetHistory();
+    performResetHistory();
+}
+
+async function performResetHistory() {
+    try {
+        const next = await TimerService.ResetHistory();
+        applySnapshot(next);
+        applyStats(await TimerService.GetStats());
+        showToast("History reset", "Session history and backups were cleared. Settings were kept.", "success");
+    } catch (error) {
+        showToast("Could not reset history", formatError(error), "error");
+    }
+}
+
 async function saveSettings() {
     const settings = readSettingsForm();
     try {
@@ -468,6 +508,7 @@ async function saveSettings() {
 function openSettings() {
     if (!snapshot) return;
     settingsDirty = false;
+    disarmResetHistory();
     fillSettingsForm(snapshot.settings);
 
     els.settingsBackdrop.hidden = false;
@@ -486,6 +527,7 @@ function openSettings() {
 function closeSettings() {
     if (!drawerOpen) return;
     drawerOpen = false;
+    disarmResetHistory();
 
     els.settingsDrawer.classList.remove("is-open");
     els.settingsBackdrop.classList.remove("is-open");
@@ -591,55 +633,6 @@ function applyTheme(theme) {
 }
 
 /* ------------------------------------------------------------------ */
-/* Sound                                                               */
-/* ------------------------------------------------------------------ */
-
-function unlockAudio() {
-    ensureAudio();
-}
-
-function ensureAudio() {
-    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-    if (!AudioContextClass) return null;
-
-    if (!audioContext) {
-        audioContext = new AudioContextClass();
-    }
-    if (audioContext.state === "suspended") {
-        audioContext.resume().catch(() => {});
-    }
-    return audioContext;
-}
-
-function playChime(completedFocus) {
-    const context = ensureAudio();
-    if (!context) return;
-
-    const notes = completedFocus
-        ? [523.25, 659.25, 783.99, 1046.5]
-        : [783.99, 659.25, 523.25];
-    const start = context.currentTime + 0.03;
-
-    notes.forEach((frequency, index) => {
-        const oscillator = context.createOscillator();
-        const gain = context.createGain();
-        const at = start + index * 0.16;
-
-        oscillator.type = "sine";
-        oscillator.frequency.setValueAtTime(frequency, at);
-
-        gain.gain.setValueAtTime(0.0001, at);
-        gain.gain.exponentialRampToValueAtTime(0.14, at + 0.02);
-        gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.55);
-
-        oscillator.connect(gain);
-        gain.connect(context.destination);
-        oscillator.start(at);
-        oscillator.stop(at + 0.6);
-    });
-}
-
-/* ------------------------------------------------------------------ */
 /* Toasts                                                              */
 /* ------------------------------------------------------------------ */
 
@@ -719,9 +712,11 @@ function bindUI() {
         markSettingsDirty();
         showToast("Defaults restored", "Review the values, then save your changes.", "info");
     });
+    els.settingsClearHistory.addEventListener("click", requestResetHistory);
 
     els.startButton.addEventListener("click", toggleTimer);
     els.resetButton.addEventListener("click", resetTimer);
+    els.resetRoundButton.addEventListener("click", resetSession);
     els.skipButton.addEventListener("click", skipTimer);
 
     for (const tab of els.modeTabs) {
@@ -796,7 +791,10 @@ function handleKeyboard(event) {
     }
 
     const key = event.key.toLowerCase();
-    if (key === "r") {
+    if (key === "r" && event.shiftKey) {
+        event.preventDefault();
+        resetSession();
+    } else if (key === "r") {
         event.preventDefault();
         resetTimer();
     } else if (key === "n") {

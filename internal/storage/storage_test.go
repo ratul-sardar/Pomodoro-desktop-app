@@ -245,3 +245,224 @@ func TestDefaultStoreUsesPomodoroDirectory(t *testing.T) {
 		t.Fatalf("dir = %q, want %q", store.Dir(), want)
 	}
 }
+
+func TestDefaultStoreHonorsEnvOverrides(t *testing.T) {
+	configDir := t.TempDir()
+	backupDir := t.TempDir()
+	t.Setenv("POMODORO_CONFIG_DIR", configDir)
+	t.Setenv("POMODORO_BACKUP_DIR", backupDir)
+
+	store, err := DefaultStore()
+	if err != nil {
+		t.Fatalf("DefaultStore: %v", err)
+	}
+	if store.Dir() != configDir {
+		t.Fatalf("dir = %q, want %q", store.Dir(), configDir)
+	}
+	if store.BackupDir() != backupDir {
+		t.Fatalf("backup dir = %q, want %q", store.BackupDir(), backupDir)
+	}
+}
+
+func TestDefaultStoreDerivesBackupDirForIsolatedConfig(t *testing.T) {
+	configDir := t.TempDir()
+	t.Setenv("POMODORO_CONFIG_DIR", configDir)
+	t.Setenv("POMODORO_BACKUP_DIR", "")
+
+	store, err := DefaultStore()
+	if err != nil {
+		t.Fatalf("DefaultStore: %v", err)
+	}
+	want := filepath.Join(configDir, "backups")
+	if store.BackupDir() != want {
+		t.Fatalf("backup dir = %q, want %q", store.BackupDir(), want)
+	}
+}
+
+func TestSaveHistoryWritesMirrorAndDailySnapshot(t *testing.T) {
+	dir := t.TempDir()
+	backupDir := t.TempDir()
+	store := NewWithBackup(dir, backupDir)
+	history := NewHistory()
+	history.RecordFocus("2026-12-07", 1500)
+
+	if err := store.SaveHistory(history); err != nil {
+		t.Fatalf("SaveHistory: %v", err)
+	}
+
+	mirror := filepath.Join(backupDir, historyFileName)
+	if _, err := os.Stat(mirror); err != nil {
+		t.Fatalf("history mirror missing: %v", err)
+	}
+	snapshot := filepath.Join(backupDir, historySnapshotPrefix+DateKey(time.Now())+historySnapshotSuffix)
+	if _, err := os.Stat(snapshot); err != nil {
+		t.Fatalf("daily snapshot missing: %v", err)
+	}
+}
+
+func TestSaveSettingsWritesBackupAndRestoresAfterDeletion(t *testing.T) {
+	dir := t.TempDir()
+	backupDir := t.TempDir()
+	store := NewWithBackup(dir, backupDir)
+	settings := timer.DefaultSettings()
+	settings.FocusMinutes = 42
+	if err := store.SaveSettings(settings); err != nil {
+		t.Fatalf("SaveSettings: %v", err)
+	}
+
+	if err := os.Remove(store.SettingsPath()); err != nil {
+		t.Fatalf("remove primary settings: %v", err)
+	}
+	loaded, err := store.LoadSettings()
+	if err != nil {
+		t.Fatalf("LoadSettings: %v", err)
+	}
+	if loaded != settings {
+		t.Fatalf("loaded = %+v, want %+v", loaded, settings)
+	}
+}
+
+func TestLoadHistoryRestoresFromMirror(t *testing.T) {
+	dir := t.TempDir()
+	backupDir := t.TempDir()
+	store := NewWithBackup(dir, backupDir)
+	history := NewHistory()
+	history.RecordFocus("2026-12-07", 1500)
+	if err := store.SaveHistory(history); err != nil {
+		t.Fatalf("SaveHistory: %v", err)
+	}
+
+	if err := os.Remove(store.HistoryPath()); err != nil {
+		t.Fatalf("remove primary history: %v", err)
+	}
+	loaded, err := store.LoadHistory()
+	if err != nil {
+		t.Fatalf("LoadHistory: %v", err)
+	}
+	if got := loaded.Day("2026-12-07").FocusSessions; got != 1 {
+		t.Fatalf("restored sessions = %d, want 1", got)
+	}
+}
+
+func TestLoadHistoryRestoresFromSnapshotWithoutMirror(t *testing.T) {
+	dir := t.TempDir()
+	backupDir := t.TempDir()
+	store := NewWithBackup(dir, backupDir)
+	history := NewHistory()
+	history.RecordFocus("2026-12-07", 1500)
+	if err := store.SaveHistory(history); err != nil {
+		t.Fatalf("SaveHistory: %v", err)
+	}
+
+	if err := os.Remove(store.HistoryPath()); err != nil {
+		t.Fatalf("remove primary history: %v", err)
+	}
+	if err := os.Remove(filepath.Join(backupDir, historyFileName)); err != nil {
+		t.Fatalf("remove history mirror: %v", err)
+	}
+
+	loaded, err := store.LoadHistory()
+	if err != nil {
+		t.Fatalf("LoadHistory: %v", err)
+	}
+	if got := loaded.Day("2026-12-07").FocusSessions; got != 1 {
+		t.Fatalf("restored sessions = %d, want 1", got)
+	}
+}
+
+func TestLoadHistoryCorruptPrimaryRestoresFromBackup(t *testing.T) {
+	dir := t.TempDir()
+	backupDir := t.TempDir()
+	store := NewWithBackup(dir, backupDir)
+	history := NewHistory()
+	history.RecordFocus("2026-12-07", 1500)
+	if err := store.SaveHistory(history); err != nil {
+		t.Fatalf("SaveHistory: %v", err)
+	}
+	if err := os.WriteFile(store.HistoryPath(), []byte("not json"), 0o600); err != nil {
+		t.Fatalf("corrupt primary history: %v", err)
+	}
+
+	loaded, err := store.LoadHistory()
+	if err != nil {
+		t.Fatalf("LoadHistory: %v", err)
+	}
+	if got := loaded.Day("2026-12-07").FocusSessions; got != 1 {
+		t.Fatalf("restored sessions = %d, want 1", got)
+	}
+}
+
+func TestLoadHistoryWithoutBackupsStillReportsCorruption(t *testing.T) {
+	store := New(t.TempDir())
+	if err := os.MkdirAll(store.Dir(), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(store.HistoryPath(), []byte("nope"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	history, err := store.LoadHistory()
+	if err == nil {
+		t.Fatal("expected a decode error")
+	}
+	if history.TotalCompleted() != 0 {
+		t.Fatalf("total = %d, want 0", history.TotalCompleted())
+	}
+}
+
+func TestClearHistoryBackupsRemovesMirrorAndSnapshots(t *testing.T) {
+	dir := t.TempDir()
+	backupDir := t.TempDir()
+	store := NewWithBackup(dir, backupDir)
+	history := NewHistory()
+	history.RecordFocus("2026-12-07", 1500)
+	if err := store.SaveHistory(history); err != nil {
+		t.Fatalf("SaveHistory: %v", err)
+	}
+
+	if err := store.ClearHistoryBackups(); err != nil {
+		t.Fatalf("ClearHistoryBackups: %v", err)
+	}
+	entries, err := os.ReadDir(backupDir)
+	if err != nil {
+		t.Fatalf("read backup dir: %v", err)
+	}
+	for _, entry := range entries {
+		t.Fatalf("backup file survived reset: %s", entry.Name())
+	}
+
+	// The service saves the cleared history after removing backups; loading it
+	// must not resurrect the old records.
+	if err := store.SaveHistory(NewHistory()); err != nil {
+		t.Fatalf("SaveHistory: %v", err)
+	}
+	loaded, err := store.LoadHistory()
+	if err != nil {
+		t.Fatalf("LoadHistory: %v", err)
+	}
+	if got := loaded.Day("2026-12-07").FocusSessions; got != 0 {
+		t.Fatalf("history bounced back after reset: %d", got)
+	}
+}
+
+func TestPruneHistorySnapshotsKeepsRecent(t *testing.T) {
+	backupDir := t.TempDir()
+	store := NewWithBackup(t.TempDir(), backupDir)
+	now := time.Date(2026, 12, 7, 12, 0, 0, 0, time.Local)
+
+	old := filepath.Join(backupDir, historySnapshotPrefix+"2026-01-01"+historySnapshotSuffix)
+	recent := filepath.Join(backupDir, historySnapshotPrefix+DateKey(now)+historySnapshotSuffix)
+	for _, path := range []string{old, recent} {
+		if err := os.WriteFile(path, []byte(`{"days":{}}`), 0o600); err != nil {
+			t.Fatalf("write snapshot: %v", err)
+		}
+	}
+
+	store.pruneHistorySnapshots(now)
+	if _, err := os.Stat(old); !os.IsNotExist(err) {
+		t.Fatalf("old snapshot was not pruned: %v", err)
+	}
+	if _, err := os.Stat(recent); err != nil {
+		t.Fatalf("recent snapshot was pruned: %v", err)
+	}
+}

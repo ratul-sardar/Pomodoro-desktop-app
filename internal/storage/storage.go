@@ -3,26 +3,46 @@ package storage
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
+	"log"
 	"os"
 	"path/filepath"
+	"sort"
+	"strings"
 	"time"
 
 	"github.com/ratul-sardar/Pomodoro-desktop-app/internal/timer"
 )
 
 const (
-	settingsFileName = "settings.json"
-	historyFileName  = "history.json"
+	settingsFileName      = "settings.json"
+	historyFileName       = "history.json"
+	historySnapshotPrefix = "history-"
+	historySnapshotSuffix = ".json"
+	historySnapshotDays   = 30
 )
 
 // Store reads and writes the application's data files.
 type Store struct {
-	dir string
+	dir       string
+	backupDir string
 }
 
-// DefaultStore creates a store in the user's config directory.
+// DefaultStore creates a store in the user's config directory. Tests and manual
+// verification can point POMODORO_CONFIG_DIR at an isolated directory so they
+// never touch real user data.
 func DefaultStore() (*Store, error) {
+	if dir := os.Getenv("POMODORO_CONFIG_DIR"); dir != "" {
+		backupDir := os.Getenv("POMODORO_BACKUP_DIR")
+		if backupDir == "" {
+			// A custom config directory implies a test run; keep backups inside
+			// it so an isolated test can never write real user state.
+			backupDir = filepath.Join(dir, "backups")
+		}
+		return NewWithBackup(dir, backupDir), nil
+	}
+
 	base, err := os.UserConfigDir()
 	if err != nil {
 		home, homeErr := os.UserHomeDir()
@@ -31,16 +51,42 @@ func DefaultStore() (*Store, error) {
 		}
 		base = filepath.Join(home, ".config")
 	}
-	return New(filepath.Join(base, "Pomodoro")), nil
+	return NewWithBackup(filepath.Join(base, "Pomodoro"), defaultBackupDir()), nil
 }
 
-// New creates a store rooted at dir.
+// defaultBackupDir returns the directory for history/settings mirrors. It is
+// deliberately outside the config directory so deleting the config cannot
+// erase the backups too.
+func defaultBackupDir() string {
+	if dir := os.Getenv("POMODORO_BACKUP_DIR"); dir != "" {
+		return dir
+	}
+	state := os.Getenv("XDG_STATE_HOME")
+	if state == "" {
+		home, err := os.UserHomeDir()
+		if err != nil {
+			return ""
+		}
+		state = filepath.Join(home, ".local", "state")
+	}
+	return filepath.Join(state, "Pomodoro", "backups")
+}
+
+// New creates a store rooted at dir without a backup directory.
 func New(dir string) *Store {
 	return &Store{dir: dir}
 }
 
+// NewWithBackup creates a store rooted at dir with backups in backupDir.
+func NewWithBackup(dir, backupDir string) *Store {
+	return &Store{dir: dir, backupDir: backupDir}
+}
+
 // Dir returns the directory holding the application's data files.
 func (s *Store) Dir() string { return s.dir }
+
+// BackupDir returns the directory holding backup files, if any.
+func (s *Store) BackupDir() string { return s.backupDir }
 
 // SettingsPath returns the settings file path.
 func (s *Store) SettingsPath() string { return filepath.Join(s.dir, settingsFileName) }
@@ -48,14 +94,45 @@ func (s *Store) SettingsPath() string { return filepath.Join(s.dir, settingsFile
 // HistoryPath returns the history file path.
 func (s *Store) HistoryPath() string { return filepath.Join(s.dir, historyFileName) }
 
+func (s *Store) settingsBackupPath() string {
+	if s.backupDir == "" {
+		return ""
+	}
+	return filepath.Join(s.backupDir, settingsFileName)
+}
+
+func (s *Store) historyBackupPath() string {
+	if s.backupDir == "" {
+		return ""
+	}
+	return filepath.Join(s.backupDir, historyFileName)
+}
+
 // LoadSettings loads saved settings. A missing file yields defaults; a corrupt
-// file yields defaults plus an error so the caller can log it.
+// file yields defaults plus an error so the caller can log it. When a backup
+// exists, an unreadable or invalid primary is restored from the backup instead.
 func (s *Store) LoadSettings() (timer.Settings, error) {
-	data, err := os.ReadFile(s.SettingsPath())
-	if err != nil {
-		if os.IsNotExist(err) {
-			return timer.DefaultSettings(), nil
+	settings, err := loadSettingsFile(s.SettingsPath())
+	if err == nil {
+		return settings, nil
+	}
+
+	if backup := s.settingsBackupPath(); backup != "" {
+		if restored, backupErr := loadSettingsFile(backup); backupErr == nil {
+			log.Printf("settings file %q unusable (%v); restored from %q", s.SettingsPath(), err, backup)
+			return restored, nil
 		}
+	}
+
+	if errors.Is(err, os.ErrNotExist) {
+		return timer.DefaultSettings(), nil
+	}
+	return timer.DefaultSettings(), err
+}
+
+func loadSettingsFile(path string) (timer.Settings, error) {
+	data, err := os.ReadFile(path)
+	if err != nil {
 		return timer.DefaultSettings(), fmt.Errorf("read settings: %w", err)
 	}
 
@@ -73,7 +150,8 @@ func (s *Store) LoadSettings() (timer.Settings, error) {
 	return settings, nil
 }
 
-// SaveSettings persists settings atomically.
+// SaveSettings persists settings atomically and keeps a mirror outside the
+// config directory when a backup directory is configured.
 func (s *Store) SaveSettings(settings timer.Settings) error {
 	if err := settings.Validate(); err != nil {
 		return err
@@ -84,6 +162,12 @@ func (s *Store) SaveSettings(settings timer.Settings) error {
 	}
 	if err := writeFileAtomic(s.SettingsPath(), data); err != nil {
 		return fmt.Errorf("save settings: %w", err)
+	}
+	if backup := s.settingsBackupPath(); backup != "" {
+		if err := writeFileAtomic(backup, data); err != nil {
+			// A failed backup must never lose the primary save.
+			log.Printf("backing up settings to %q: %v", backup, err)
+		}
 	}
 	return nil
 }
@@ -209,12 +293,29 @@ func DateKey(t time.Time) string {
 
 // LoadHistory loads saved history. A missing file yields an empty history; a
 // corrupt file yields an empty history plus an error so the caller can log it.
+// When the primary file is unusable, the most recent valid backup is restored.
 func (s *Store) LoadHistory() (*History, error) {
-	data, err := os.ReadFile(s.HistoryPath())
-	if err != nil {
-		if os.IsNotExist(err) {
-			return NewHistory(), nil
+	history, err := loadHistoryFile(s.HistoryPath())
+	if err == nil {
+		return history, nil
+	}
+
+	for _, backup := range s.historyBackupCandidates() {
+		if restored, backupErr := loadHistoryFile(backup); backupErr == nil {
+			log.Printf("history file %q unusable (%v); restored from %q", s.HistoryPath(), err, backup)
+			return restored, nil
 		}
+	}
+
+	if errors.Is(err, os.ErrNotExist) {
+		return NewHistory(), nil
+	}
+	return NewHistory(), err
+}
+
+func loadHistoryFile(path string) (*History, error) {
+	data, err := os.ReadFile(path)
+	if err != nil {
 		return NewHistory(), fmt.Errorf("read history: %w", err)
 	}
 
@@ -228,7 +329,8 @@ func (s *Store) LoadHistory() (*History, error) {
 	return &history, nil
 }
 
-// SaveHistory persists history atomically.
+// SaveHistory persists history atomically, mirrors it outside the config
+// directory, and keeps one dated snapshot per day.
 func (s *Store) SaveHistory(history *History) error {
 	if history == nil {
 		history = NewHistory()
@@ -243,7 +345,103 @@ func (s *Store) SaveHistory(history *History) error {
 	if err := writeFileAtomic(s.HistoryPath(), data); err != nil {
 		return fmt.Errorf("save history: %w", err)
 	}
+
+	if s.backupDir == "" {
+		return nil
+	}
+	// Backup failures are logged but never lose the primary save.
+	if err := writeFileAtomic(s.historyBackupPath(), data); err != nil {
+		log.Printf("backing up history to %q: %v", s.historyBackupPath(), err)
+	}
+	snapshot := filepath.Join(s.backupDir, historySnapshotPrefix+DateKey(time.Now())+historySnapshotSuffix)
+	if err := writeFileAtomic(snapshot, data); err != nil {
+		log.Printf("writing history snapshot %q: %v", snapshot, err)
+	}
+	s.pruneHistorySnapshots(time.Now())
 	return nil
+}
+
+// ClearHistoryBackups removes the history mirror and every dated snapshot so a
+// deliberately reset history cannot be restored again from backups.
+func (s *Store) ClearHistoryBackups() error {
+	if s.backupDir == "" {
+		return nil
+	}
+
+	var firstErr error
+	for _, path := range s.historyBackupCandidates() {
+		if err := os.Remove(path); err != nil && !os.IsNotExist(err) && firstErr == nil {
+			firstErr = fmt.Errorf("remove history backup %q: %w", path, err)
+		}
+	}
+	return firstErr
+}
+
+// historyBackupCandidates returns existing backups ordered newest first.
+func (s *Store) historyBackupCandidates() []string {
+	if s.backupDir == "" {
+		return nil
+	}
+
+	snapshots, err := s.historySnapshots()
+	if err != nil {
+		log.Printf("listing history snapshots: %v", err)
+	}
+	candidates := make([]string, 0, len(snapshots)+1)
+	candidates = append(candidates, snapshots...)
+	if mirror := s.historyBackupPath(); mirror != "" {
+		candidates = append(candidates, mirror)
+	}
+	return candidates
+}
+
+// historySnapshots returns dated history snapshots ordered newest first.
+func (s *Store) historySnapshots() ([]string, error) {
+	entries, err := os.ReadDir(s.backupDir)
+	if err != nil {
+		if os.IsNotExist(err) {
+			return nil, nil
+		}
+		return nil, err
+	}
+
+	names := make([]string, 0, len(entries))
+	for _, entry := range entries {
+		name := entry.Name()
+		if entry.IsDir() || !strings.HasPrefix(name, historySnapshotPrefix) || !strings.HasSuffix(name, historySnapshotSuffix) {
+			continue
+		}
+		if _, err := time.Parse("2006-01-02", strings.TrimSuffix(strings.TrimPrefix(name, historySnapshotPrefix), historySnapshotSuffix)); err != nil {
+			continue
+		}
+		names = append(names, name)
+	}
+	sort.Sort(sort.Reverse(sort.StringSlice(names)))
+
+	paths := make([]string, len(names))
+	for i, name := range names {
+		paths[i] = filepath.Join(s.backupDir, name)
+	}
+	return paths, nil
+}
+
+// pruneHistorySnapshots deletes dated snapshots older than the retention window.
+func (s *Store) pruneHistorySnapshots(now time.Time) {
+	snapshots, err := s.historySnapshots()
+	if err != nil {
+		log.Printf("listing history snapshots for pruning: %v", err)
+		return
+	}
+	cutoff := DateKey(now.AddDate(0, 0, -historySnapshotDays))
+	for _, path := range snapshots {
+		name := filepath.Base(path)
+		date := strings.TrimSuffix(strings.TrimPrefix(name, historySnapshotPrefix), historySnapshotSuffix)
+		if date < cutoff {
+			if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
+				log.Printf("pruning history snapshot %q: %v", path, err)
+			}
+		}
+	}
 }
 
 func writeFileAtomic(path string, data []byte) error {

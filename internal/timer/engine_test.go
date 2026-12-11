@@ -211,6 +211,29 @@ func TestSkipLongBreakClearsCycle(t *testing.T) {
 	}
 }
 
+func TestResetSessionClearsRound(t *testing.T) {
+	settings := DefaultSettings()
+	engine, clock := newTestEngine(t, settings)
+
+	completeCurrentPhase(t, engine, clock)
+	snapshot := engine.Snapshot()
+	if snapshot.Mode != ModeShortBreak || snapshot.CycleCount != 1 {
+		t.Fatalf("snapshot = %+v, want short break with cycle 1", snapshot)
+	}
+
+	engine.ResetSession()
+	snapshot = engine.Snapshot()
+	if snapshot.Mode != ModeFocus || snapshot.State != StateIdle {
+		t.Fatalf("snapshot = %+v, want idle focus", snapshot)
+	}
+	if snapshot.CycleCount != 0 {
+		t.Fatalf("cycle = %d, want 0", snapshot.CycleCount)
+	}
+	if snapshot.RemainingSeconds != 25*60 || snapshot.TotalSeconds != 25*60 {
+		t.Fatalf("remaining/total = %d/%d, want 1500/1500", snapshot.RemainingSeconds, snapshot.TotalSeconds)
+	}
+}
+
 func TestSetModeValidationAndReset(t *testing.T) {
 	engine, clock := newTestEngine(t, DefaultSettings())
 	engine.Start()

@@ -52,6 +52,7 @@ type TimerService struct {
 	store    *storage.Store
 	history  *storage.History
 	notifier *notifierHub
+	chime    *chimePlayer
 	app      *application.App
 }
 
@@ -63,6 +64,7 @@ func NewTimerService(store *storage.Store, notifier *notifierHub) *TimerService 
 		store:    store,
 		history:  storage.NewHistory(),
 		notifier: notifier,
+		chime:    newChimePlayer(),
 	}
 }
 
@@ -167,6 +169,9 @@ func (s *TimerService) handleTick() {
 	s.emitCompletion(event)
 	s.emitStats(stats)
 	s.notifyCompletion(*completion, settings)
+	if settings.SoundEnabled {
+		s.chime.Play(completion.CompletedFocus)
+	}
 
 	if history != nil {
 		if err := s.store.SaveHistory(history); err != nil {
@@ -213,6 +218,39 @@ func (s *TimerService) Reset() Snapshot {
 
 	s.emitSnapshot(snapshot)
 	return snapshot
+}
+
+// ResetSession clears round progress and returns to an idle focus session.
+func (s *TimerService) ResetSession() Snapshot {
+	s.mu.Lock()
+	s.engine.ResetSession()
+	snapshot := s.snapshotLocked()
+	s.mu.Unlock()
+
+	s.emitSnapshot(snapshot)
+	return snapshot
+}
+
+// ResetHistory clears focus history and its backups. Settings are untouched.
+func (s *TimerService) ResetHistory() (Snapshot, error) {
+	s.mu.Lock()
+	s.history = storage.NewHistory()
+	snapshot := s.snapshotLocked()
+	stats := s.statsLocked()
+	s.mu.Unlock()
+
+	if err := s.store.ClearHistoryBackups(); err != nil {
+		log.Printf("clearing history backups: %v", err)
+	}
+	var saveErr error
+	if err := s.store.SaveHistory(storage.NewHistory()); err != nil {
+		saveErr = err
+		log.Printf("saving empty history: %v", err)
+	}
+
+	s.emitSnapshot(snapshot)
+	s.emitStats(stats)
+	return snapshot, saveErr
 }
 
 // Skip advances to the next phase without crediting the current one.
