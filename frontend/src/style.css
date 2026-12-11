@@ -44,6 +44,17 @@
     --orb-a: rgba(255, 107, 87, 0.22);
     --orb-b: rgba(78, 126, 255, 0.14);
     --noise-opacity: 0.16;
+
+    /*Size and masurements*/
+    --corner-radius_xs: 8px;
+    --corner-radius_sm: 12px;
+    --corner-radius: 24px;
+
+    --padding_xs: 24px;
+    --padding_sm: 28px;
+    --padding: 32px;
+    --padding_lg: 36px;
+    --padding_xl: 40px;
 }
 
 :root[data-theme="light"] {
@@ -125,10 +136,10 @@ body {
     font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     font-weight: 500;
     color: var(--text);
-    background:
+    /*background:
         radial-gradient(1100px 700px at 8% -10%, var(--orb-a), transparent 64%),
         radial-gradient(900px 600px at 105% 108%, var(--orb-b), transparent 60%),
-        linear-gradient(160deg, var(--bg) 0%, var(--bg-deep) 100%);
+        linear-gradient(160deg, var(--bg) 0%, var(--bg-deep) 100%);*/
     background-attachment: fixed;
     overflow-x: hidden;
     -webkit-font-smoothing: antialiased;
@@ -266,7 +277,7 @@ p {
     width: 44px;
     height: 44px;
     border: 1px solid var(--line);
-    border-radius: 15px;
+    border-radius: var(--corner-radius_xs);
     background: var(--surface);
     box-shadow: var(--shadow-soft);
     color: var(--accent);
@@ -308,7 +319,7 @@ p {
     width: 42px;
     height: 42px;
     border: 1px solid var(--line);
-    border-radius: 14px;
+    border-radius: var(--corner-radius_xs);
     background: var(--surface);
     color: var(--muted-strong);
     cursor: pointer;
@@ -338,7 +349,7 @@ p {
     flex: 1 1 auto;
     display: grid;
     grid-template-columns: minmax(0, 1.16fr) minmax(320px, 0.84fr);
-    gap: 20px;
+    gap: 12px;
     align-items: stretch;
 }
 
@@ -353,7 +364,7 @@ p {
     gap: 16px;
     padding: 22px 24px 18px;
     border: 1px solid var(--line);
-    border-radius: 30px;
+    border-radius: var(--corner-radius_sm);
     background:
         linear-gradient(180deg, rgba(255, 255, 255, 0.025), transparent 44%),
         var(--surface);
@@ -384,7 +395,7 @@ p {
     gap: 3px;
     padding: 4px;
     border: 1px solid var(--line);
-    border-radius: 16px;
+    border-radius: var(--corner-radius_sm);
     background: var(--surface-2);
 }
 
@@ -392,11 +403,11 @@ p {
     position: relative;
     padding: 9px 16px;
     border: 0;
-    border-radius: 12px;
+    border-radius: var(--corner-radius_xs);
     background: transparent;
     color: var(--muted);
-    font-size: 12.5px;
-    font-weight: 600;
+    font-size: 12px;
+    font-weight: 550;
     letter-spacing: 0.01em;
     cursor: pointer;
     transition: color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
@@ -409,7 +420,7 @@ p {
 .mode-tab.is-active {
     background: var(--accent);
     color: #fff;
-    box-shadow: 0 8px 20px -10px var(--accent-glow);
+    /*box-shadow: 0 8px 20px -10px var(--accent-glow);*/
 }
 
 /* ---------- Dial ---------- */
@@ -504,7 +515,7 @@ p {
 }
 
 .time-display {
-    font-size: clamp(58px, 9.4vw, 90px);
+    font-size: clamp(48px, 7.5vw, 76px);
     font-weight: 600;
     line-height: 0.98;
     letter-spacing: -0.065em;
@@ -515,7 +526,7 @@ p {
 }
 
 .time-display.is-long {
-    font-size: clamp(46px, 7.2vw, 72px);
+    font-size: clamp(40px, 6vw, 64px);
     letter-spacing: -0.05em;
 }
 
@@ -548,7 +559,7 @@ p {
     gap: 4px;
     padding: 3px 7px;
     border: 0;
-    border-radius: 7px;
+    border-radius: 4px;
     background: transparent;
     color: var(--muted);
     font: inherit;
@@ -611,7 +622,7 @@ p {
     width: 64px;
     height: 62px;
     border: 1px solid var(--line);
-    border-radius: 19px;
+    border-radius: var(--corner-radius_sm);
     background: var(--surface-2);
     color: var(--muted-strong);
     font-size: 10px;
@@ -623,9 +634,9 @@ p {
 
 .control-button:hover {
     color: var(--text);
-    border-color: var(--line-strong);
+    /*border-color: var(--line-strong);*/
     background: var(--surface-raised);
-    transform: translateY(-1px);
+    /*transform: translateY(-1px);*/
 }
 
 .control-button:active {
@@ -646,25 +657,21 @@ p {
     height: 62px;
     padding: 0 28px;
     border: 0;
-    border-radius: 19px;
-    background: linear-gradient(180deg, var(--accent) 0%, var(--accent-deep) 100%);
+    border-radius: var(--corner-radius_sm);
+    background: var(--accent);
     color: #fff;
-    font-size: 15.5px;
-    font-weight: 600;
-    letter-spacing: 0.01em;
+    font-size: 20px;
+    font-weight: 500;
     cursor: pointer;
-    box-shadow:
-        0 16px 34px -14px var(--accent-glow),
-        inset 0 1px 0 rgba(255, 255, 255, 0.25);
-    transition: transform 0.18s ease, box-shadow 0.2s ease, filter 0.2s ease;
+    transition: all, ease-in, .4s;
 }
 
 .primary-button:hover {
-    transform: translateY(-1px);
+    /*transform: translateY(-1px);*/
+    background-color: var(--accent-deep);
+    opacity: .9;
     filter: brightness(1.045);
-    box-shadow:
-        0 20px 40px -14px var(--accent-glow),
-        inset 0 1px 0 rgba(255, 255, 255, 0.28);
+
 }
 
 .primary-button:active {
@@ -728,13 +735,13 @@ kbd {
 .side-panel {
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    gap: 12px;
     min-width: 0;
 }
 
 .card {
     border: 1px solid var(--line);
-    border-radius: 24px;
+    border-radius: var(--corner-radius_sm);
     background: var(--surface);
     box-shadow: var(--shadow-soft);
     backdrop-filter: blur(20px);
@@ -742,7 +749,7 @@ kbd {
 }
 
 .today-card {
-    padding: 20px 22px 18px;
+    padding: var(--padding_sm);
 }
 
 .card-heading {
@@ -753,7 +760,7 @@ kbd {
 }
 
 .card-heading h2 {
-    font-size: 12.5px;
+    font-size: 12px;
     font-weight: 600;
     letter-spacing: 0.12em;
     text-transform: uppercase;
@@ -787,7 +794,7 @@ kbd {
 }
 
 .today-number {
-    font-size: 58px;
+    font-size: 40px;
     font-weight: 600;
     line-height: 1;
     letter-spacing: -0.055em;
@@ -797,7 +804,7 @@ kbd {
 
 .today-label {
     color: var(--muted);
-    font-size: 12.5px;
+    font-size: 12px;
     line-height: 1.35;
     max-width: 150px;
 }
@@ -806,14 +813,14 @@ kbd {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 8px;
-    padding-top: 14px;
+    padding-top: 28px;
     border-top: 1px solid var(--line);
 }
 
 .stat {
     display: flex;
     flex-direction: column;
-    gap: 3px;
+    gap: 6px;
     min-width: 0;
 }
 
@@ -826,7 +833,7 @@ kbd {
 }
 
 .stat strong {
-    font-size: 19px;
+    font-size: 16px;
     font-weight: 600;
     line-height: 1;
     font-variant-numeric: tabular-nums;
@@ -842,18 +849,18 @@ kbd {
 }
 
 .week-card {
-    padding: 18px 20px 16px;
+    padding: var(--padding_sm);
     flex: 1 1 auto;
     min-height: 184px;
     display: flex;
     flex-direction: column;
-    justify-content: center;
+    justify-content: space-between;
     gap: 14px;
 }
 
 .card-meta {
     color: var(--muted);
-    font-size: 10.5px;
+    font-size: 12px;
     letter-spacing: 0.03em;
     white-space: nowrap;
 }
@@ -909,7 +916,7 @@ kbd {
     width: 100%;
     max-width: 28px;
     height: 96px;
-    border-radius: 8px;
+    border-radius: 4px;
     background: var(--surface-2);
     overflow: hidden;
 }
@@ -921,7 +928,7 @@ kbd {
 
 .bar-fill {
     width: 100%;
-    border-radius: 8px;
+    border-radius: 4px;
     background: linear-gradient(180deg, var(--accent) 0%, var(--accent-deep) 100%);
     box-shadow: 0 0 12px -2px var(--accent-glow);
     transition: height 0.45s cubic-bezier(0.22, 0.8, 0.3, 1), background 0.4s ease;
@@ -934,7 +941,7 @@ kbd {
 
 .bar-label {
     color: var(--muted);
-    font-size: 9.5px;
+    font-size: 9px;
     letter-spacing: 0.02em;
     text-transform: uppercase;
     white-space: nowrap;
@@ -947,20 +954,20 @@ kbd {
 
 .quote-card {
     position: relative;
-    padding: 16px 20px 16px 42px;
+    padding: var(--padding_xs);
     border: 1px solid var(--line);
     border-left: 2px solid var(--accent);
-    border-radius: 18px;
-    background: linear-gradient(90deg, var(--accent-soft), transparent 85%);
+    border-radius: var(--corner-radius_sm);
+    /*background: linear-gradient(90deg, var(--accent-soft), transparent 85%);*/
     transition: border-color 0.4s ease, background 0.4s ease;
 }
 
 .quote-card p {
     font-family: Georgia, "Times New Roman", serif;
-    font-size: 14px;
+    font-size: 16px;
     font-style: italic;
     line-height: 1.5;
-    color: var(--muted-strong);
+    color: var(--text);
 }
 
 .quote-mark {
@@ -969,9 +976,9 @@ kbd {
     left: 14px;
     color: var(--accent);
     font-family: Georgia, serif;
-    font-size: 34px;
+    font-size: 32px;
     line-height: 1;
-    opacity: 0.8;
+    opacity: 0.6;
 }
 
 /* ---------- Footer ---------- */
@@ -1516,7 +1523,7 @@ label:has(input:focus-visible) {
     .mode-tab {
         flex: 1 1 0;
         padding: 8px 6px;
-        font-size: 11px;
+        font-size: 12px;
     }
 
     .dial {
