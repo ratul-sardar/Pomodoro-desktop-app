@@ -59,6 +59,25 @@ const PAUSE_ICON =
 
 const $ = (id) => document.getElementById(id);
 
+function setText(element, value) {
+	if (element && element.textContent !== value) {
+		element.textContent = value;
+	}
+}
+
+function setAttr(element, name, value) {
+	if (element && element.getAttribute(name) !== value) {
+		element.setAttribute(name, value);
+	}
+}
+
+function setClass(element, name, enabled) {
+	const active = Boolean(enabled);
+	if (element && element.classList.contains(name) !== active) {
+		element.classList.toggle(name, active);
+	}
+}
+
 const els = {
 	root: document.documentElement,
 	body: document.body,
@@ -124,6 +143,8 @@ let drawerOpen = false;
 let settingsDirty = false;
 let lastQuoteKey = "";
 let lastTheme = "";
+let lastSettingsKey = "";
+let lastRingOffset = "";
 let themePreference = null;
 
 boot();
@@ -169,25 +190,24 @@ function applySnapshot(next) {
 	}
 
 	snapshot = next;
-	els.body.dataset.mode = next.mode;
+	if (els.body.dataset.mode !== next.mode) {
+		els.body.dataset.mode = next.mode;
+	}
 
 	for (const tab of els.modeTabs) {
 		const active = tab.dataset.mode === next.mode;
-		tab.classList.toggle("is-active", active);
-		tab.setAttribute("aria-selected", active ? "true" : "false");
+		setClass(tab, "is-active", active);
+		setAttr(tab, "aria-selected", active ? "true" : "false");
 	}
 
 	const mode = MODE_INFO[next.mode] || MODE_INFO.focus;
-	els.phaseLabel.textContent = mode.label;
+	setText(els.phaseLabel, mode.label);
 
 	const time = formatTime(next.remainingSeconds);
-	els.timeDisplay.textContent = time;
-	els.timeDisplay.classList.toggle(
-		"is-long",
-		next.remainingSeconds >= 100 * 60,
-	);
+	setText(els.timeDisplay, time);
+	setClass(els.timeDisplay, "is-long", next.remainingSeconds >= 100 * 60);
 
-	els.sessionCaption.textContent = sessionCaption(next);
+	setText(els.sessionCaption, sessionCaption(next));
 	renderCycleDots(next);
 
 	const total = Math.max(1, next.totalSeconds);
@@ -195,36 +215,66 @@ function applySnapshot(next) {
 		1,
 		Math.max(0, next.remainingSeconds / total),
 	);
-	els.dialProgress.style.strokeDashoffset = String(
-		RING_CIRCUMFERENCE * (1 - remainingRatio),
-	);
+	const ringOffset = String(RING_CIRCUMFERENCE * (1 - remainingRatio));
+	if (ringOffset !== lastRingOffset) {
+		lastRingOffset = ringOffset;
+		els.dialProgress.style.strokeDashoffset = ringOffset;
+	}
 
 	const running = next.state === "running";
 	const paused = next.state === "paused";
-	els.startLabel.textContent = running ? "Pause" : paused ? "Resume" : "Start";
-	els.startIcon.innerHTML = running ? PAUSE_ICON : PLAY_ICON;
-	els.startButton.setAttribute(
+	setText(els.startLabel, running ? "Pause" : paused ? "Resume" : "Start");
+	const startIcon = running ? PAUSE_ICON : PLAY_ICON;
+	if (els.startIcon.innerHTML !== startIcon) {
+		els.startIcon.innerHTML = startIcon;
+	}
+	setAttr(
+		els.startButton,
 		"aria-label",
 		running ? "Pause timer" : paused ? "Resume timer" : "Start timer",
 	);
 
-	document.title = running
+	const title = running
 		? `${time} · ${mode.short} — Pomodoro`
 		: paused
 			? `Paused · ${time} — Pomodoro`
 			: "Pomodoro";
+	if (document.title !== title) {
+		document.title = title;
+	}
 
-	els.todaySessions.textContent = String(next.todayCompleted);
-	els.todayLabel.textContent =
-		next.todayCompleted === 1 ? "session completed" : "sessions completed";
-	els.todayMinutes.textContent = String(next.todayFocusMinutes);
+	setText(els.todaySessions, String(next.todayCompleted));
+	setText(
+		els.todayLabel,
+		next.todayCompleted === 1 ? "session completed" : "sessions completed",
+	);
+	setText(els.todayMinutes, String(next.todayFocusMinutes));
 	updateDataPath(next.dataDirectory);
 	updateQuote(next);
 	applyPersistedTheme(next.settings.theme);
 
 	if (!drawerOpen || !settingsDirty) {
-		fillSettingsForm(next.settings);
+		const key = settingsKey(next.settings);
+		if (key !== lastSettingsKey) {
+			fillSettingsForm(next.settings);
+			lastSettingsKey = key;
+		}
 	}
+}
+
+function settingsKey(settings) {
+	if (!settings) return "";
+	return JSON.stringify([
+		settings.focusMinutes,
+		settings.shortBreakMinutes,
+		settings.longBreakMinutes,
+		settings.longBreakInterval,
+		settings.autoStartBreaks,
+		settings.autoStartFocus,
+		settings.soundEnabled,
+		settings.notificationsEnabled,
+		settings.theme,
+	]);
 }
 
 function sessionCaption(current) {
@@ -263,10 +313,11 @@ function renderCycleDots(current) {
 	}
 
 	Array.from(els.cycleDots.children).forEach((dot, index) => {
-		dot.classList.toggle("is-filled", index < filled);
+		setClass(dot, "is-filled", index < filled);
 	});
 
-	els.cycleDots.setAttribute(
+	setAttr(
+		els.cycleDots,
 		"aria-label",
 		`${filled} of ${interval} focus sessions completed in this round`,
 	);
@@ -365,9 +416,9 @@ function updateDataPath(directory) {
 	if (!directory) {
 		return;
 	}
-	els.dataPath.textContent = directory;
-	els.dataPath.title = directory;
-	els.settingsDataPath.textContent = directory;
+	setText(els.dataPath, directory);
+	setAttr(els.dataPath, "title", directory);
+	setText(els.settingsDataPath, directory);
 }
 
 /* ------------------------------------------------------------------ */
@@ -551,6 +602,7 @@ function openSettings() {
 	settingsDirty = false;
 	disarmResetHistory();
 	fillSettingsForm(snapshot.settings);
+	lastSettingsKey = settingsKey(snapshot.settings);
 
 	els.settingsBackdrop.hidden = false;
 	els.settingsDrawer.hidden = false;

@@ -208,9 +208,7 @@ p {
 .orb {
     position: absolute;
     border-radius: 999px;
-    filter: blur(14px);
     opacity: 0.9;
-    animation: drift 18s ease-in-out infinite alternate;
 }
 
 .orb-focus {
@@ -227,7 +225,6 @@ p {
     width: 60vw;
     height: 60vw;
     background: radial-gradient(circle, var(--orb-b) 0%, transparent 66%);
-    animation-delay: -7s;
 }
 
 .noise {
@@ -369,8 +366,6 @@ p {
         linear-gradient(180deg, rgba(255, 255, 255, 0.025), transparent 44%),
         var(--surface);
     box-shadow: var(--shadow);
-    backdrop-filter: blur(22px);
-    -webkit-backdrop-filter: blur(22px);
     overflow: hidden;
 }
 
@@ -440,7 +435,6 @@ p {
     border-radius: 50%;
     background: radial-gradient(circle, var(--accent-glow) 0%, transparent 68%);
     opacity: 0.55;
-    filter: blur(26px);
     transition: background 0.5s ease;
 }
 
@@ -474,8 +468,6 @@ p {
     stroke-linecap: round;
     stroke-dasharray: 980.18;
     stroke-dashoffset: 0;
-    filter: drop-shadow(0 0 9px var(--accent-glow));
-    transition: stroke-dashoffset 0.34s linear, stroke 0.45s ease;
 }
 
 .dial-content {
@@ -670,8 +662,6 @@ p {
     /*transform: translateY(-1px);*/
     background-color: var(--accent-deep);
     opacity: .9;
-    filter: brightness(1.045);
-
 }
 
 .primary-button:active {
@@ -744,8 +734,6 @@ kbd {
     border-radius: var(--corner-radius_sm);
     background: var(--surface);
     box-shadow: var(--shadow-soft);
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
 }
 
 .today-card {
@@ -1114,8 +1102,6 @@ kbd {
     inset: 0;
     z-index: 60;
     background: rgba(4, 5, 8, 0.52);
-    backdrop-filter: blur(3px);
-    -webkit-backdrop-filter: blur(3px);
     opacity: 0;
     transition: opacity 0.28s ease;
 }
@@ -1462,11 +1448,6 @@ label:has(input:focus-visible) {
 }
 
 /* ---------- Animations ---------- */
-
-@keyframes drift {
-    from { transform: translate3d(0, 0, 0) scale(1); }
-    to { transform: translate3d(3vw, 2vh, 0) scale(1.06); }
-}
 
 @keyframes dialPulse {
     0%, 100% { transform: scale(1); }
